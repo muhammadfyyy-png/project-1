@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CBT Modern</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial;
+}
+
+body {
+    background: linear-gradient(135deg, #0f172a, #1e293b);
+    color: white;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+}
+
+/* Card */
+.card {
+    background: #111827;
+    padding: 25px;
+    border-radius: 15px;
+    width: 90%;
+    max-width: 400px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+}
+
+/* Input */
+input {
+    width: 100%;
+    padding: 12px;
+    border-radius: 10px;
+    border: none;
+    margin-bottom: 10px;
+}
+
+/* Button */
+button {
+    width: 100%;
+    padding: 12px;
+    border: none;
+    border-radius: 10px;
+    margin-top: 10px;
+    font-weight: bold;
+    background: #38bdf8;
+    color: black;
+    transition: 0.2s;
+}
+
+button:hover {
+    background: #0ea5e9;
+}
+
+button:active {
+    transform: scale(0.95);
+}
+
+/* Timer */
+#timer {
+    text-align: right;
+    margin-bottom: 10px;
+    color: #FFFF;
+}
+
+/* Progress */
+.progress {
+    height: 6px;
+    background: #374151;
+    border-radius: 10px;
+    margin-bottom: 15px;
+    overflow: hidden;
+}
+
+.progress-bar {
+    height: 100%;
+    width: 0%;
+    background: #38bdf8;
+    transition: width 0.4s ease;
+    box-shadow: 0 0 10px #38bdf8;
+}
+
+/* Animasi soal */
+.fade-out {
+    opacity: 0;
+    transform: translateX(-20px);
+    transition: 0.3s;
+}
+
+.fade-in {
+    opacity: 0;
+    transform: translateX(20px);
+}
+
+.fade-in.show {
+    opacity: 1;
+    transform: translateX(0);
+    transition: 0.3s;
+}
+
+.hidden {
+    display: none;
+}
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div class="card" id="login">
+    <h2>Soal sendiri</h2>
+    <input type="text" id="nama" placeholder="Masukkan nama...">
+    <button onclick="mulai()">Mulai Ujian</button>
+</div>
+
+<!-- QUIZ -->
+<div class="card hidden" id="quiz">
+    <div id="timer">Waktu: 30</div>
+
+    <div class="progress">
+        <div class="progress-bar" id="progress"></div>
+    </div>
+
+    <div id="content">
+        <h3 id="soal"></h3>
+        <div id="jawaban"></div>
+    </div>
+</div>
+
+<!-- HASIL -->
+<div class="card hidden" id="hasil">
+    <h2>Hasil Ujian</h2>
+    <p id="namaHasil"></p>
+    <p id="skor"></p>
+    <button onclick="ulang()">Ulangi</button>
+</div>
+
+<script>
+let namaUser = "";
+let waktu = 900;
+let timerInterval;
+
+let soal = [
+    { tanya: "Ibukota Indonesia?", opsi: ["Jakarta","Bandung","Surabaya","Medan"], benar: 0 },
+    
+    { tanya: "5 + 3 = ?", opsi: ["6","7","8","9"], benar: 2 },
+    
+    { tanya: "542 × 2 = ?", opsi: ["1048","1084","1840","1480"], benar: 1 },
+    
+    { tanya: "3 + 132 = ?", opsi: ["135","134","133","132"], benar: 0 },
+    
+    { tanya: "130 ÷ 2 × 10 = ?", opsi: ["605","650","560","506"], benar: 1 },
+    
+    { tanya: "Bilangan yang bukan bilangan prima?", opsi: ["17","2","7","9"], benar: 3 },
+    
+    { tanya: "Berapa KPK dari 12 15 dan 20 ?", opsi: ["45","60","96","125"], benar: 1 },
+    
+    { tanya: "Berapa FPB dari 12 15 dan 20 ?", opsi: ["2²","3","5","Tidak Ada"], benar: 3 },
+    
+    { tanya: "Jika rusuk sebuah kubus adalah 12cm, berapa volumenya ?", opsi: ["1728 cm³","1872 cm³","4096 cm³","2025 cm³"], benar: 0 },
+    
+    { tanya: "Jika panjang sebuah balok 30cm, lebar 10cm,tinggi 20 cm.Berapa volumenya dalam liter?", opsi: ["600 Liter","60 Liter","6 Liter","6000 Liter"], benar: 2 }
+    
+];
+
+let index = 0;
+let score = 0;
+
+function mulai() {
+    namaUser = document.getElementById("nama").value.trim();
+    if (namaUser === "") {
+        alert("Isi nama dulu!");
+        return;
+    }
+
+    document.getElementById("login").classList.add("hidden");
+    document.getElementById("quiz").classList.remove("hidden");
+
+    tampilSoal();
+    mulaiTimer();
+}
+
+function tampilSoal() {
+    let content = document.getElementById("content");
+
+    content.classList.remove("show");
+    content.classList.add("fade-in");
+
+    setTimeout(() => {
+        let s = soal[index];
+        document.getElementById("soal").innerText = s.tanya;
+
+        let html = "";
+        for (let i = 0; i < s.opsi.length; i++) {
+            html += `<button onclick="jawab(${i})">${s.opsi[i]}</button>`;
+        }
+
+        document.getElementById("jawaban").innerHTML = html;
+
+        let persen = (index / soal.length) * 100;
+        document.getElementById("progress").style.width = persen + "%";
+
+        content.classList.add("show");
+    }, 200);
+}
+
+function jawab(pilihan) {
+    let content = document.getElementById("content");
+
+    content.classList.remove("show");
+    content.classList.add("fade-out");
+
+    setTimeout(() => {
+        let s = soal[index];
+
+        if (pilihan === s.benar) {
+            score++;
+        }
+
+        index++;
+
+        content.classList.remove("fade-out");
+
+        if (index < soal.length) {
+            tampilSoal();
+        } else {
+            selesai();
+        }
+    }, 300);
+}
+
+function mulaiTimer() {
+    timerInterval = setInterval(() => {
+        waktu--;
+        document.getElementById("timer").innerText = "Waktu: " + waktu;
+
+        if (waktu <= 0) {
+            selesai();
+        }
+    }, 1000);
+}
+
+function selesai() {
+    clearInterval(timerInterval);
+
+    document.getElementById("quiz").classList.add("hidden");
+    document.getElementById("hasil").classList.remove("hidden");
+
+    document.getElementById("namaHasil").innerText = "Nama: " + namaUser;
+    document.getElementById("skor").innerText =
+        "Skor: " + score + " dari " + soal.length;
+}
+
+function ulang() {
+    location.reload();
+}
+</script>
+
+</body>
+</html>
